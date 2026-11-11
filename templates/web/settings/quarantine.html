@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Inbound email · Resume Intelligence{% endblock %}
+{% block main %}
+{% include "web/settings/_tabs.html" %}
+<h1 class="text-2xl font-semibold">Inbound email</h1>
+<p class="mt-1 text-sm text-slate-600">Metadata only. Message bodies are never displayed.</p>
+<div class="mt-4 flex flex-wrap gap-1 text-sm">{% for v, l in statuses.choices %}<a class="{% if status == v %}nav-link-active{% else %}nav-link{% endif %}" href="?status={{ v }}">{{ l }}</a>{% endfor %}</div>
+<div class="card mt-4 overflow-x-auto"><table class="data-table">
+  <thead><tr><th>Received</th><th>From</th><th>Subject</th><th>Auth (SPF/DKIM/DMARC)</th><th>Status</th><th>Attachments</th></tr></thead>
+  <tbody>{% for m in page %}<tr><td class="whitespace-nowrap">{{ m.received_at|date:"Y-m-d H:i" }}</td><td>{{ m.from_addr }}</td><td>{{ m.subject|truncatechars:60 }}</td>
+    <td class="text-xs">{{ m.auth_results.spf|default:"?" }} / {{ m.auth_results.dkim|default:"?" }} / {{ m.auth_results.dmarc|default:"?" }}</td>
+    <td>{{ m.status }}{% if m.reject_reason %} <span class="text-xs text-slate-500">{{ m.reject_reason }}</span>{% endif %}</td><td>{{ m.attachments_accepted }}/{{ m.attachments_total }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-slate-500">Nothing here.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

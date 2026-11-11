@@ -1,0 +1,29 @@
+# Runtime dependencies. Install with:  pip install -r requirements.txt
+# Pinned for reproducible installs; bump deliberately and re-run the test suite + pip-audit.
+django==5.2.19
+django-environ==0.14.0
+django-allauth[mfa]==65.23.0
+django-htmx==1.29.0
+django-axes==8.3.1
+django-csp==4.0
+argon2-cffi==25.1.0
+psycopg[binary]==3.3.9  # PostgreSQL driver (only used when DATABASE_URL is postgres://)
+celery[redis]==5.7.0
+django-celery-beat==2.9.0
+redis==6.4.0
+structlog==26.1.0
+gunicorn==26.2.0
+whitenoise==6.12.0
+pymupdf==2.2
+python-docx==1.2.0
+python-magic==0.4.27
+cryptography==50.0.2
+django-storages[s3]==1.14.6
+phonenumbers==9.0.44
+rapidfuzz==3.14.6
+pydantic==2.14.4
+google-genai==2.33.0
+qdrant-client==1.20.0
+fastembed==0.9.1
+prometheus-client==0.26.0
+sentry-sdk[django]==2.73.0

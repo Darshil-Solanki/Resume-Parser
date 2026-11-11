@@ -1,0 +1,46 @@
+{
+  "n": 100,
+  "name_accuracy": 1.0,
+  "email_accuracy": 1.0,
+  "phone_accuracy": 1.0,
+  "degree_level_accuracy": 1.0,
+  "skills": {
+    "precision": 0.953,
+    "recall": 1.0,
+    "f1": 0.976
+  },
+  "experiences": {
+    "precision": 1.0,
+    "recall": 0.96,
+    "f1": 0.979
+  },
+  "date_accuracy": 1.0,
+  "unverified_rate": 0.0,
+  "experiences_by_layout": {
+    "classic": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "compact": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "pipes": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "prose": {
+      "precision": 1.0,
+      "recall": 0.825,
+      "f1": 0.904
+    },
+    "two_column": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  }
+}

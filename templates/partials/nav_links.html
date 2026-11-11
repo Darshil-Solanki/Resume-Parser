@@ -1,0 +1,24 @@
+{% url 'web:dashboard' as dashboard_url %}{% url 'web:members' as members_url %}{% url 'web:audit_log' as audit_url %}
+<a href="{{ dashboard_url }}"
+    class="{% if request.path == dashboard_url %}nav-link-active{% else %}nav-link{% endif %}">Dashboard</a>
+{% if "candidate.view" in allowed_actions %}<a href="{% url 'web:search' %}"
+    class="{% if request.path == '/candidates/' %}nav-link-active{% else %}nav-link{% endif %}">Candidates</a>
+<a href="{% url 'web:documents' %}"
+    class="{% if '/documents/' in request.path %}nav-link-active{% else %}nav-link{% endif %}">Documents</a>
+<a href="{% url 'web:review_queue' %}"
+    class="{% if '/candidates/review/' in request.path %}nav-link-active{% else %}nav-link{% endif %}">Review</a>{% endif %}
+{% if "job.view_assigned" in allowed_actions %}<a href="{% url 'web:jobs' %}"
+    class="{% if '/jobs/' in request.path or '/runs/' in request.path or '/results/' in request.path %}nav-link-active{% else %}nav-link{% endif %}">Jobs</a>{% endif %}
+{% if "members.manage" in allowed_actions %}<a href="{{ members_url }}"
+    class="{% if request.path == members_url %}nav-link-active{% else %}nav-link{% endif %}">Members</a>{% endif %}
+{% if "org.settings_manage" in allowed_actions %}<a href="{% url 'web:org_settings' %}"
+    class="{% if '/settings/' in request.path and '/members/' not in request.path or '/integrations/' in request.path %}nav-link-active{% else %}nav-link{% endif %}">Settings</a>
+{% elif "audit.view" in allowed_actions %}<a href="{% url 'web:quarantine' %}"
+    class="{% if '/settings/inbound/' in request.path %}nav-link-active{% else %}nav-link{% endif %}">Inbound
+    email</a>{% endif %}
+{% if "dsar.manage" in allowed_actions %}<a href="{% url 'web:dsar' %}"
+    class="{% if '/compliance/' in request.path %}nav-link-active{% else %}nav-link{% endif %}">Privacy</a>{% endif %}
+{% if "bias_report.view" in allowed_actions %}<a href="{% url 'web:ai_evaluation' %}"
+    class="{% if '/ai-evaluation/' in request.path %}nav-link-active{% else %}nav-link{% endif %}">AI evaluation</a>{% endif %}
+{% if "audit.view" in allowed_actions %}<a href="{{ audit_url }}"
+    class="{% if request.path == audit_url %}nav-link-active{% else %}nav-link{% endif %}">Audit log</a>{% endif %}

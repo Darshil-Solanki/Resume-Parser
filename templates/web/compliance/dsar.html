@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Data subject requests · Resume Intelligence{% endblock %}
+{% block main %}
+<h1 class="text-2xl font-semibold">Data subject requests</h1>
+<p class="mt-1 text-sm text-slate-600">Find a candidate by email (matched via a keyed hash; emails are stored encrypted), then export, correct or erase their data. Requests are due within 30 days.</p>
+<form method="get" class="mt-4 flex flex-col gap-2 sm:flex-row"><input class="input sm:max-w-md" type="email" name="email" value="{{ email }}" placeholder="candidate@example.com" required><button class="btn-primary" type="submit">Find</button></form>
+{% if email %}
+<div class="mt-4 space-y-3">{% for c in matches %}
+  <div class="card text-sm">
+    <p class="break-all font-medium">Candidate {{ c.pk }}</p>
+    <p class="text-slate-600">Created {{ c.created_at|date:"Y-m-d" }} · lawful basis {{ c.legal_basis }} · retained until {{ c.retention_until|date:"Y-m-d" }}</p>
+    <div class="mt-3 flex flex-wrap items-end gap-3">
+      <form method="post" action="{% url 'web:dsar_export' c.pk %}">{% csrf_token %}<button class="btn-secondary" type="submit">Export all data (zip)</button></form>
+      <form method="post" action="{% url 'web:dsar_erase' c.pk %}" class="flex flex-wrap items-end gap-2">{% csrf_token %}
+        <input type="hidden" name="email" value="{{ email }}">
+        <select class="input sm:w-56" name="reason" aria-label="Reason"><option value="data_subject_request">Erasure request</option><option value="consent_withdrawn">Consent withdrawn</option></select>
+        <input class="input sm:w-40" name="confirm" placeholder="Type ERASE" aria-label="Type ERASE to confirm" autocomplete="off">
+        <button class="btn-danger" type="submit" data-confirm="Erase this candidate from every store? This cannot be undone.">Erase everywhere</button>
+      </form>
+    </div>
+    <form method="post" action="{% url 'web:dsar_rectify' c.pk %}" class="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-end">{% csrf_token %}
+      <input type="hidden" name="email" value="{{ email }}">
+      <div class="grow"><label class="label" for="rect-{{ c.pk }}">Rectification: what should be corrected?</label>
+        <input class="input" id="rect-{{ c.pk }}" name="reason" maxlength="300" placeholder="e.g. phone number is out of date; job title at Acme is wrong" required></div>
+      <button class="btn-secondary" type="submit">Record rectification</button>
+    </form>
+  </div>
+{% empty %}<p class="card text-sm text-slate-500">No candidate holds that email.</p>{% endfor %}</div>
+{% endif %}
+<div class="card mt-6 overflow-x-auto"><h2 class="font-semibold">Requests</h2><table class="data-table mt-2">
+  <thead><tr><th>Opened</th><th>Kind</th><th>Status</th><th>Due</th><th>Details</th><th></th></tr></thead>
+  <tbody>{% for r in requests %}<tr><td class="whitespace-nowrap">{{ r.created_at|date:"Y-m-d H:i" }}</td><td>{{ r.kind }}</td><td>{{ r.status }}</td><td class="whitespace-nowrap">{{ r.due_at|date:"Y-m-d" }}</td>
+  <td class="text-xs">{% if r.reason %}{{ r.reason }} {% endif %}{% if r.verification %}{% for k, v in r.verification.items %}{% if k != "verified_at" %}{{ k }}={{ v }} {% endif %}{% endfor %}{% endif %}</td>
+  <td class="whitespace-nowrap text-right">{% if r.kind == "rectification" and r.status == "open" %}{% if "candidate.view" in allowed_actions %}<a class="text-sm text-brand-600 hover:underline" href="{% url 'web:candidate_detail' r.candidate_id %}">Edit profile</a> · {% endif %}<form method="post" action="{% url 'web:dsar_complete' r.pk %}" class="inline">{% csrf_token %}<button class="text-sm text-brand-600 hover:underline" type="submit" data-confirm="Mark this rectification as completed?">Mark completed</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-slate-500">None yet.</td></tr>{% endfor %}</tbody></table></div>
+
+<div class="card mt-6 overflow-x-auto"><h2 class="font-semibold">Scheduled deletions (next {{ purge_window }} days)</h2>
+  <p class="mt-1 text-sm text-slate-600">When a candidate's retention period ends, the daily retention job erases them everywhere. Admins are e-mailed 14 days before.</p>
+  <table class="data-table mt-2"><thead><tr><th>Candidate</th><th>Lawful basis</th><th>Deleted on</th><th>Warning sent</th></tr></thead>
+  <tbody>{% for c in purges %}<tr><td>{% if "candidate.view" in allowed_actions %}<a class="text-brand-600 hover:underline" href="{% url 'web:candidate_detail' c.pk %}">{{ c.full_name|default:"Unnamed candidate" }}</a>{% else %}Candidate {{ c.pk|stringformat:"s"|slice:":8" }}{% endif %}</td><td>{{ c.legal_basis }}</td><td class="whitespace-nowrap">{{ c.retention_until|date:"Y-m-d" }}</td><td>{{ c.retention_warning_sent_at|date:"Y-m-d"|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-slate-500">Nothing is due for deletion in this window.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

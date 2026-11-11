@@ -1,0 +1,14 @@
+{% load web_tags %}{% if "pipeline.manage" in allowed_actions %}
+<section class="card mt-4">
+  <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-semibold">Jobs</h2>
+    {% if shortlist_jobs and c.status == "active" %}<form method="post" action="{% url 'web:pipeline_add' %}" class="flex flex-wrap gap-2">{% csrf_token %}
+      <input type="hidden" name="candidate" value="{{ c.pk }}">
+      <select class="input w-56" name="job" aria-label="Job to shortlist for">{% for j in shortlist_jobs %}<option value="{{ j.pk }}">{{ j.title }}</option>{% endfor %}</select>
+      <button class="btn-secondary" type="submit">Shortlist for job</button>
+    </form>{% endif %}
+  </div>
+  <ul class="mt-2 divide-y divide-slate-100 text-sm">{% for e in pipeline %}
+    <li class="flex flex-wrap items-center justify-between gap-2 py-2"><a class="text-brand-600 hover:underline" href="{% url 'web:pipeline_entry' e.pk %}">{{ e.job.title }}</a>
+      <span class="badge {{ e.stage|stage_badge }}">{{ e.get_stage_display }}</span></li>
+  {% empty %}<li class="py-2 text-slate-500">Not shortlisted for any job yet.</li>{% endfor %}</ul>
+</section>{% endif %}

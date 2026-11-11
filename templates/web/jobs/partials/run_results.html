@@ -1,0 +1,19 @@
+{% load web_tags %}
+{% if polling %}<div hx-get="{{ request.get_full_path }}" hx-trigger="load delay:2s" hx-target="#run-results" hx-swap="innerHTML" class="card text-sm text-slate-600">Ranking in progress… ({{ run.get_status_display }})</div>
+{% else %}
+{% if run.status == "failed" %}<div class="card text-sm text-red-700">Run failed: {{ run.error }}</div>{% endif %}
+<div class="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600"><p>{% if show_all or result_total <= shortlist_size %}Showing all {{ result_total }} retrieved candidate{{ result_total|pluralize }}{% else %}Showing the top {{ shortlist_size }} of {{ result_total }} retrieved candidates (shortlist size {{ shortlist_size }}){% endif %} · {{ run.ai_scored }} AI-scored · ranker: <strong>{{ run.get_ranker_display }}</strong></p>
+  {% if result_total > shortlist_size %}<a class="text-brand-600 hover:underline" href="{{ request.path }}{% if not show_all %}?all=1{% endif %}">{% if show_all %}Show the top {{ shortlist_size }} only{% else %}Show all {{ result_total }}{% endif %}</a>{% endif %}</div>
+{% if run.ranker == "baseline_fallback" %}<div class="mt-2 rounded border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">AI ranking unavailable: baseline ranking shown.{% if "match.run" in allowed_actions %} <form class="inline" method="post" action="{% url 'web:run_resume' run.pk %}">{% csrf_token %}<button class="underline" type="submit">Retry AI scoring</button></form>{% endif %}</div>{% endif %}
+<div class="card mt-3 overflow-x-auto"><table class="data-table">
+  <thead><tr><th>#</th><th>Candidate</th><th>AI score</th><th>Baseline</th><th>Must-haves missing</th><th>Flags</th><th>Pipeline</th></tr></thead>
+  <tbody>{% for r in results %}<tr>
+    <td>{{ r.rank }}</td>
+    <td><a class="text-brand-600 hover:underline" href="{% url 'web:result_detail' r.pk %}">{% if blind %}{{ r.alias }}{% else %}{{ r.candidate }}{% endif %}</a><div class="text-xs text-slate-500">{{ r.candidate.current_title|default:"" }}</div></td>
+    <td>{% if r.ai_score is not None %}<span class="font-semibold">{{ r.ai_score|floatformat:0 }}</span> <span class="text-xs text-slate-500">{{ r.ai_confidence }}</span>{% else %}<span class="badge {{ r.ai_status|state_badge }}">{{ r.ai_status }}</span>{% endif %}</td>
+    <td>{{ r.baseline_score|pct }} <span class="text-xs text-slate-400">#{{ r.baseline_rank }}</span></td>
+    <td class="text-xs">{{ r.baseline_explanation.missing_must|join:", "|default:"—" }}</td>
+    <td class="text-xs">{% for f in r.flags %}<span class="badge {% if f == 'review_recommended' or f == 'unstable' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-700{% endif %}">{{ f }}</span> {% endfor %}</td>
+    <td class="text-xs">{% with e=in_pipeline|get_item:r.candidate_id %}{% if e %}<a class="badge {{ e.stage|stage_badge }}" href="{% url 'web:pipeline_entry' e.pk %}">{{ e.get_stage_display }}</a>{% elif "pipeline.manage" in allowed_actions and run.job.status != "closed" %}<form method="post" action="{% url 'web:pipeline_add' %}">{% csrf_token %}<input type="hidden" name="result" value="{{ r.pk }}"><button class="btn-secondary px-2 py-1 text-xs" type="submit">Shortlist</button></form>{% else %}—{% endif %}{% endwith %}</td>
+  </tr>{% empty %}<tr><td colspan="7" class="text-slate-500">No candidates retrieved.</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}

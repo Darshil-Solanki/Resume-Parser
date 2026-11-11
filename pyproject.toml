@@ -1,0 +1,57 @@
+[project]
+name = "resume-intelligence"
+version = "0.1.0"
+description = "AI-assisted resume intelligence platform: ingestion, parsing, hybrid search and explainable AI ranking."
+readme = "README.md"
+requires-python = ">=3.12"
+# Dependencies live in requirements.txt (runtime) and requirements-dev.txt (tooling);
+# install them into a virtualenv with pip (see README "Quickstart").
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "SIM", "RUF", "PT"]
+ignore = ["RUF012", "RUF001", "DJ008"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S107", "B008", "PT018", "E501", "S311"]
+"tests/**" = ["S101", "S105", "S106", "PT018", "E501", "S311"]
+"apps/web/urls.py" = ["E501"]
+"**/urls.py" = ["E501"]
+"apps/taxonomy/seed.py" = ["E501"]
+"evals/**" = ["E501", "S311", "RUF005"]
+"config/settings/*.py" = ["F405", "F403"]
+"config/settings/test.py" = ["F405", "F403", "S105"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["ignore:Payload indexes have no effect in the local Qdrant:UserWarning"]
+markers = [
+    "integration: needs real external services (Qdrant, ClamAV)",
+]
+
+[tool.coverage.run]
+source = ["apps"]
+omit = ["**/migrations/*", "**/tests/*"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = true
+exclude = ["migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["*.tests.*", "tests.*", "conftest"]
+ignore_errors = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]

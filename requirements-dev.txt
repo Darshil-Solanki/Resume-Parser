@@ -1,0 +1,14 @@
+# Development, test and CI tooling. Install with:  pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.2.0
+pytest-django==4.14.0
+pytest-cov==7.1.0
+factory-boy==3.3.3
+hypothesis==6.170.23
+ruff==0.17.6
+mypy==2.4.1
+django-stubs[compatible-mypy]==6.1.2
+import-linter==2.17
+pre-commit==4.7.0
+bandit==1.9.4
+pip-audit==2.10.1

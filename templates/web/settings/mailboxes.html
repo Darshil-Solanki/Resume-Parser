@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Email forwarding · Resume Intelligence{% endblock %}
+{% block main %}
+{% include "web/settings/_tabs.html" %}
+<h1 class="text-2xl font-semibold">Email forwarding</h1>
+<p class="mt-1 text-sm text-slate-600">Forward resumes to your organization's private address. Only attachments from allow-listed, authenticated (DMARC/DKIM) senders are processed. Everything else is quarantined. Raw emails are encrypted and deleted after 7 days.</p>
+{% if enable_blocker %}<p class="mt-3 rounded border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">{{ enable_blocker }} <a class="underline" href="{% url 'web:org_settings' %}">Organization settings →</a></p>{% endif %}
+<div class="mt-6 space-y-4">
+  {% for mb in mailboxes %}
+  <form method="post" class="card grid gap-3 sm:grid-cols-2">{% csrf_token %}<input type="hidden" name="mailbox_id" value="{{ mb.pk }}">
+    <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2"><code class="break-all rounded bg-slate-100 px-2 py-1 text-sm">{{ mb.address }}</code>
+      <span class="badge {% if mb.enabled %}bg-green-100 text-green-800{% else %}bg-slate-100 text-slate-700{% endif %}">{% if mb.enabled %}enabled{% else %}disabled{% endif %}</span></div>
+    <div><label class="label">Name</label><input class="input" name="name" value="{{ mb.name }}"></div>
+    <div><label class="label">Daily limit</label><input class="input" name="daily_limit" value="{{ mb.daily_limit }}"></div>
+    <div><label class="label">Allowed senders</label><textarea class="input" name="allowed_senders" rows="2">{{ mb.allowed_senders|join:", " }}</textarea></div>
+    <div><label class="label">Allowed domains</label><input class="input" name="allowed_domains" value="{{ mb.allowed_domains|join:", " }}"></div>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="enabled" {% if mb.enabled %}checked{% endif %}> Enabled</label>
+    <div class="flex flex-wrap gap-2"><button class="btn-primary" type="submit">Save</button>
+      <button class="btn-secondary" type="submit" formaction="{% url 'web:mailbox_rotate' mb.pk %}">Rotate address</button></div>
+  </form>
+  {% endfor %}
+  <form method="post" class="card grid gap-3 sm:grid-cols-2">{% csrf_token %}
+    <h2 class="sm:col-span-2 font-semibold">New mailbox</h2>
+    {% for f in form %}<div>{% if f.name == "enabled" %}<label class="flex items-center gap-2 text-sm">{{ f }} Enabled</label>{% else %}<label class="label">{{ f.label }}</label>{{ f }}{% endif %}</div>{% endfor %}
+    <div><button class="btn-primary" type="submit">Create</button></div>
+  </form>
+</div>
+<p class="mt-4 text-sm"><a class="text-brand-600 hover:underline" href="{% url 'web:quarantine' %}">View quarantined messages →</a></p>
+{% endblock %}

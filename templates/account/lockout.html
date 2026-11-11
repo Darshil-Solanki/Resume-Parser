@@ -1,0 +1,9 @@
+{% extends "allauth/layouts/base.html" %}
+{% load web_tags %}
+{% block head_title %}Sign-in locked{% endblock %}
+{% block content %}
+<h1 class="text-xl font-semibold">Sign-in temporarily locked</h1>
+<p class="mt-2 text-sm text-slate-600">There were {{ failure_limit }} failed sign-in attempts for this account from your network.
+  {% if cooloff_timedelta %}Please wait {{ cooloff_timedelta|wait_text }} and try again.{% else %}Ask an administrator to unlock it.{% endif %}</p>
+<p class="mt-3 text-sm">Forgot your password? <a class="text-brand-600 hover:underline" href="{% url 'account_reset_password' %}">Reset it</a>. A successful reset does not lift this lock early.</p>
+{% endblock %}

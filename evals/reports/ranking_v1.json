@@ -1,0 +1,28 @@
+{
+  "dataset": "ranking_v1",
+  "n": 120,
+  "ai_available": false,
+  "llm_model": "none",
+  "per_job": {
+    "backend": {
+      "ranker": "baseline",
+      "baseline_ndcg@10": 1.0
+    },
+    "frontend": {
+      "ranker": "baseline",
+      "baseline_ndcg@10": 1.0
+    },
+    "data": {
+      "ranker": "baseline",
+      "baseline_ndcg@10": 1.0
+    },
+    "devops": {
+      "ranker": "baseline",
+      "baseline_ndcg@10": 1.0
+    }
+  },
+  "baseline_ndcg@10_mean": 1.0,
+  "ai_ndcg@10_mean": null,
+  "ai_gate_passed": null,
+  "counterfactual_card_identical_rate": 1.0
+}

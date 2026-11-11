@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load web_tags %}
+{% block title %}{% if blind %}{{ r.alias }}{% else %}{{ r.candidate }}{% endif %} · {{ run.job.title }}{% endblock %}
+{% block main %}
+<a class="text-sm text-brand-600 hover:underline" href="{% url 'web:run_detail' run.pk %}">← Back to ranking</a>
+<div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+  <div><h1 class="text-2xl font-semibold">#{{ r.rank }} · {% if blind %}{{ r.alias }}{% else %}{{ r.candidate }}{% endif %}</h1>
+    <p class="text-sm text-slate-600">for {{ run.job.title }}</p></div>
+  <div class="sm:text-right"><p class="text-3xl font-semibold">{% if r.ai_score is not None %}{{ r.ai_score|floatformat:0 }}{% else %}—{% endif %}</p><p class="text-xs text-slate-500">AI match score (assistive){% if r.ai_confidence %} · {{ r.ai_confidence }} confidence{% endif %}</p></div>
+</div>
+{% if r.flags %}<div class="mt-3 flex flex-wrap gap-2">{% for f in r.flags %}<span class="badge bg-amber-100 text-amber-800" title="{% if f == 'review_recommended' %}AI and baseline disagree strongly; review carefully{% elif f == 'unverified_evidence' %}Some AI claims had no verifiable evidence and were removed{% elif f == 'unstable' %}AI score changed between two passes{% elif f == 'protected_attr_mention' %}AI text mentioned a protected attribute; it was removed{% endif %}">{{ f }}</span>{% endfor %}</div>{% endif %}
+<div class="mt-6 grid gap-6 lg:grid-cols-3">
+  <section class="card lg:col-span-2">
+    <h2 class="font-semibold">Requirements</h2>
+    <div class="overflow-x-auto"><table class="data-table mt-2"><thead><tr><th>Requirement</th><th>AI verdict (verified evidence)</th><th>Baseline</th></tr></thead><tbody>
+      {% for row in rows %}<tr class="align-top">
+        <td><span class="badge {% if row.req.importance == 'must' %}bg-red-50 text-red-800{% else %}bg-slate-100 text-slate-700{% endif %}">{{ row.req.importance }}</span> {{ row.req.value }}</td>
+        <td>{% if row.ai %}<span class="badge {% if row.ai.verdict == 'met' %}bg-green-100 text-green-800{% elif row.ai.verdict == 'partial' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-700{% endif %}">{{ row.ai.verdict }}</span>{% if row.ai.model_verdict and row.ai.model_verdict != row.ai.verdict %} <span class="text-xs text-slate-500">(model said {{ row.ai.model_verdict }}; downgraded, no verified evidence)</span>{% endif %}
+          <p class="mt-1 text-xs text-slate-600">{{ row.ai.rationale }}</p>
+          {% for q in row.ai.evidence_quotes %}<blockquote class="mt-1 border-l-2 border-brand-500 pl-2 text-xs italic text-slate-700">“{{ q }}”</blockquote>{% endfor %}
+        {% else %}<span class="text-xs text-slate-500">not AI-scored</span>{% endif %}</td>
+        <td class="text-xs">{{ row.baseline.status|default:"—" }}</td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% if r.ai_output_validated %}
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 text-sm">
+      <div><h3 class="font-semibold">Strengths <span class="text-xs font-normal text-slate-500">AI-generated, may contain errors</span></h3><ul class="mt-1 list-disc pl-5">{% for s in r.ai_output_validated.strengths %}<li>{{ s }}</li>{% endfor %}</ul></div>
+      <div><h3 class="font-semibold">Gaps</h3><ul class="mt-1 list-disc pl-5">{% for s in r.ai_output_validated.gaps %}<li>{{ s }}</li>{% endfor %}</ul></div>
+    </div>
+    <p class="mt-3 text-sm text-slate-700">{{ r.ai_output_validated.summary }}</p>
+    <p class="mt-1 text-xs text-slate-500">Model score {{ r.ai_output_validated.overall_score_model }} · rubric score from verified verdicts {{ r.ai_output_validated.rubric_score }}</p>{% endif %}
+  </section>
+  <div class="space-y-6">
+    <section class="card text-sm"><h2 class="font-semibold">Baseline breakdown</h2>
+      <ul class="mt-2 space-y-1">{% for k, v in r.breakdown.items %}<li class="flex justify-between"><span>{{ k }}</span><span>{{ v|pct }}%</span></li>{% endfor %}</ul>
+      <p class="mt-2 text-xs text-slate-500">Baseline score {{ r.baseline_score|pct }} (rank #{{ r.baseline_rank }}). Deterministic; used for the shortlist and as a cross-check.</p>
+      {% if r.baseline_explanation.relevant_experience %}<h3 class="mt-3 font-semibold">Relevant experience</h3><ul class="mt-1 list-disc pl-5 text-xs">{% for e in r.baseline_explanation.relevant_experience %}<li>{{ e.title }}{% if not blind %} at {{ e.company }}{% endif %}{% if e.months %} · {{ e.months }} mo{% endif %}</li>{% endfor %}</ul>{% endif %}
+    </section>
+    {% if "pipeline.manage" in allowed_actions %}
+    <section class="card text-sm"><h2 class="font-semibold">Next step</h2>
+      {% if entry %}<p class="mt-1">In the pipeline: <span class="badge {{ entry.stage|stage_badge }}">{{ entry.get_stage_display }}</span></p>
+        <a class="btn-primary mt-2" href="{% url 'web:pipeline_entry' entry.pk %}">Open profile &amp; decide</a>
+      {% elif run.job.status == "closed" %}<p class="mt-1 text-slate-600">The job is closed, so nobody new can be shortlisted.</p>
+      {% else %}<p class="mt-1 text-xs text-slate-500">Shortlisting adds this candidate to the job's pipeline and reveals the full profile to the people working on the job.</p>
+        <form method="post" action="{% url 'web:pipeline_add' %}" class="mt-2">{% csrf_token %}<input type="hidden" name="result" value="{{ r.pk }}"><button class="btn-primary" type="submit">Shortlist for interview</button></form>{% endif %}
+    </section>{% endif %}
+    {% if "match.feedback" in allowed_actions %}
+    <section class="card text-sm"><h2 class="font-semibold">Ranking feedback</h2>
+      <p class="text-xs text-slate-500">Was this a good match for the job? Used to measure ranking quality; it does not change the pipeline.</p>
+      <form method="post" action="{% url 'web:result_feedback' r.pk %}" class="mt-2 space-y-2">{% csrf_token %}
+        <select class="input" name="label">{% for v, l in labels %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+        <textarea class="input" name="note" rows="2" placeholder="Why? (optional)"></textarea>
+        <button class="btn-secondary" type="submit">Save feedback</button></form>
+      <ul class="mt-3 space-y-1 text-xs">{% for f in feedback %}<li>{{ f.created_at|date:"Y-m-d" }} · {{ f.user.email }} · {{ f.get_label_display }}{% if f.note %}: {{ f.note }}{% endif %}</li>{% endfor %}</ul>
+    </section>{% endif %}
+    {% if r.card %}<section class="card text-sm"><h2 class="font-semibold">What the AI saw</h2><p class="text-xs text-slate-500">Anonymized card: no name, contact details, schools or dates of study.</p><pre class="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-xs">{{ r.card }}</pre></section>{% endif %}
+    {% if not blind and "candidate.view" in allowed_actions %}<a class="btn-secondary" href="{% url 'web:candidate_detail' r.candidate_id %}">Open full profile</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My account · Resume Intelligence{% endblock %}
+{% block main %}
+<h1 class="text-2xl font-semibold">My account</h1>
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="card text-sm">
+    <h2 class="font-semibold">You</h2>
+    <dl class="mt-3 grid grid-cols-3 gap-2">
+      <dt class="text-slate-500">Email</dt><dd class="col-span-2 break-words">{{ user.email }}</dd>
+      <dt class="text-slate-500">Organization</dt><dd class="col-span-2">{% for m in memberships %}{{ m.org.name }}{% empty %}None yet: ask an owner or admin to add you.{% endfor %}</dd>
+      <dt class="text-slate-500">Role</dt><dd class="col-span-2">{% for m in memberships %}{{ m.get_role_display }}{% empty %}—{% endfor %}</dd>
+      <dt class="text-slate-500">Member since</dt><dd class="col-span-2">{{ user.date_joined|date:"Y-m-d" }}</dd>
+    </dl>
+    {% if active_membership.role == "owner" or active_membership.role == "admin" %}<p class="mt-3 text-xs text-slate-500">Your role is changed by the owner or another admin under Members.</p>{% endif %}
+  </section>
+  <section class="card text-sm">
+    <h2 class="font-semibold">Security</h2>
+    <ul class="mt-3 space-y-2">
+      <li><a class="text-brand-600 hover:underline" href="{% url 'mfa_index' %}">Two-factor authentication</a>{% if active_membership.requires_mfa %} <span class="text-xs text-slate-500">(required for your role)</span>{% endif %}</li>
+      <li><a class="text-brand-600 hover:underline" href="{% url 'account_change_password' %}">Change password</a></li>
+    </ul>
+  </section>
+  {% if "candidate.view" in allowed_actions %}
+  <section class="card text-sm lg:col-span-2">
+    <h2 class="font-semibold">Blind review mode</h2>
+    <p class="mt-1 text-slate-600">Hides candidates' names, contact details, schools and employers on candidate profiles, search results, rankings and the review queue, so you judge skills and experience first. It stays on, on every page and after you sign in again, until you turn it off. Candidates you shortlist into a job's pipeline are shown in full, since you will interview them.</p>
+    <form method="post" action="{% url 'web:blind_mode' %}" class="mt-3 flex flex-wrap items-center gap-3">{% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'web:my_account' %}"><input type="hidden" name="on" value="{% if user.blind_mode %}0{% else %}1{% endif %}">
+      <span>Currently <strong>{% if user.blind_mode %}on{% else %}off{% endif %}</strong>.</span>
+      <button class="btn-primary" type="submit">{% if user.blind_mode %}Turn off{% else %}Turn on{% endif %}</button>
+    </form>
+  </section>
+  {% elif active_membership.role == "hiring_manager" %}
+  <section class="card text-sm lg:col-span-2">
+    <h2 class="font-semibold">Blind review</h2>
+    <p class="mt-1 text-slate-600">As a hiring manager you always see rankings anonymised. Candidates appear in full once they are shortlisted into the pipeline of a job you are assigned to.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

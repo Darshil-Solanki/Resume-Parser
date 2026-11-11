@@ -1,0 +1,3 @@
+{# Blind review mode is a setting on the user's account (My account); this flips it and comes back. #}
+<form method="post" action="{% url 'web:blind_mode' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="on" value="{% if blind %}0{% else %}1{% endif %}">
+  <button class="btn-secondary" type="submit" title="Blind review mode hides names, contact details, schools and employers on every candidate page until you turn it off. Saved on your account.">{% if blind %}Blind mode on · show identity{% else %}Blind review mode{% endif %}</button></form>

@@ -1,0 +1,12 @@
+<tr id="member-{{ m.pk }}">
+  <td>{{ m.user.email }}{% if error %}<p class="text-xs text-red-600">{{ error }}</p>{% endif %}</td>
+  <td>
+    {% if m.role == "owner" %}<span class="badge bg-brand-100 text-brand-700">Owner</span>{% elif m.user_id == request.user.pk %}<span class="badge bg-slate-100 text-slate-700">{{ m.get_role_display }} (you)</span>{% else %}
+    <form hx-post="{% url 'web:member_role' m.pk %}" hx-target="#member-{{ m.pk }}" hx-swap="outerHTML" hx-trigger="change">
+      <select name="role" class="input py-1" aria-label="Role for {{ m.user.email }}">{% for value, label in role_choices %}<option value="{{ value }}" {% if value == m.role %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </form>{% endif %}
+  </td>
+  <td class="text-right">{% if m.role != "owner" and m.user_id != request.user.pk %}
+    <form method="post" action="{% url 'web:member_remove' m.pk %}">{% csrf_token %}<button class="text-sm text-red-600 hover:underline" type="submit" data-confirm="Remove {{ m.user.email }} from this organization?">Remove</button></form>{% endif %}
+  </td>
+</tr>

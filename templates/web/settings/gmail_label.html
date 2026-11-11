@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Choose label · Resume Intelligence{% endblock %}
+{% block main %}
+<div class="mx-auto max-w-lg card">
+  <h1 class="text-xl font-semibold">Choose the label to import</h1>
+  <p class="mt-1 text-sm text-slate-600">{{ conn.account_email }}. Messages without this label are never read.</p>
+  <form method="post" class="mt-4 space-y-3">{% csrf_token %}
+    <select class="input" name="label_id" required><option value="">Select…</option>{% for lb in labels %}<option value="{{ lb.id }}" {% if lb.id == conn.label_id %}selected{% endif %}>{{ lb.name }}</option>{% endfor %}</select>
+    <button class="btn-primary" type="submit">Save</button>
+  </form>
+</div>
+{% endblock %}

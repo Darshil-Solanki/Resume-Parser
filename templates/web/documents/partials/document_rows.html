@@ -1,0 +1,11 @@
+{% load web_tags %}
+{% for d in documents %}
+<tr>
+  <td><a class="text-brand-600 hover:underline" href="{% url 'web:document_detail' d.pk %}">{{ d.original_filename }}</a></td>
+  <td>{{ d.get_source_display }}</td>
+  <td>{{ d.size_bytes|filesize }}</td>
+  <td><span class="badge {{ d.state|state_badge }}">{{ d.get_state_display }}</span>{% if d.error_code %} <span class="text-xs text-slate-500">{{ d.error_code }}</span>{% endif %}</td>
+  <td class="whitespace-nowrap text-slate-500">{{ d.created_at|date:"Y-m-d H:i" }}</td>
+</tr>
+{% empty %}<tr><td colspan="5" class="text-slate-500">No documents yet.</td></tr>{% endfor %}
+{% if polling %}<tr class="hidden" hx-get="{{ request.path }}?tab={{ tab }}" hx-trigger="load delay:2s" hx-target="#document-rows" hx-swap="innerHTML"><td></td></tr>{% endif %}

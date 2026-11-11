@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      QDRANT_URL: ":memory:"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmagic1
+      - name: PostgreSQL (preinstalled on the runner)
+        if: matrix.database == 'postgres'
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -c "CREATE ROLE resume LOGIN SUPERUSER PASSWORD 'resume'"
+          sudo -u postgres createdb -O resume resume
+          echo "TEST_DATABASE_URL=postgres://resume:resume@127.0.0.1:5432/resume" >> "$GITHUB_ENV"
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements-dev.txt
+      - name: Build CSS (app.css is not committed; tests read it)
+        run: |
+          mkdir -p bin static/css
+          curl -fsSL -o bin/tailwindcss https://github.com/tailwindlabs/tailwindcss/releases/download/v4.1.11/tailwindcss-linux-x64
+          chmod +x bin/tailwindcss
+          ./bin/tailwindcss -i assets/tailwind.css -o static/css/app.css --minify
+      - name: Lint
+        run: .venv/bin/ruff check . && .venv/bin/ruff format --check .
+      - name: Types
+        run: .venv/bin/mypy apps config
+      - name: Module boundaries
+        run: .venv/bin/lint-imports
+      - name: Migrations up to date
+        run: .venv/bin/python manage.py makemigrations --check --dry-run
+      - name: Tests
+        run: .venv/bin/python -m pytest --cov --cov-report=xml
+      - name: Deploy checklist (prod settings)
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_ALLOWED_HOSTS: example.com
+          DOCUMENT_KEKS: "k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          BLIND_INDEX_KEY: ci-only
+        run: |
+          DJANGO_SECRET_KEY=$(python -c 'import secrets;print(secrets.token_urlsafe(50))') \
+            .venv/bin/python manage.py check --deploy --fail-level WARNING
+      - name: Bandit
+        run: .venv/bin/bandit -q -c pyproject.toml -r apps config
+      - name: Dependency audit
+        run: .venv/bin/pip-audit -r requirements.txt -l
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+
+  vulnerability-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy (dependencies, secrets and misconfiguration in the repository)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"

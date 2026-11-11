@@ -1,0 +1,31 @@
+{
+  "dataset": "ranking_v1",
+  "n": 200,
+  "queries": 8,
+  "embedder": "fastembed",
+  "database": "sqlite",
+  "vector_backend": "sqlite",
+  "results": {
+    "keyword": {
+      "ndcg@10": 0.592,
+      "recall@50": 0.176,
+      "mrr": 0.625
+    },
+    "semantic": {
+      "ndcg@10": 0.882,
+      "recall@50": 0.857,
+      "mrr": 1.0
+    },
+    "hybrid": {
+      "ndcg@10": 0.94,
+      "recall@50": 0.857,
+      "mrr": 1.0
+    },
+    "hybrid_rerank": {
+      "ndcg@10": 0.953,
+      "recall@50": 0.857,
+      "mrr": 1.0
+    }
+  },
+  "hybrid_vs_keyword_ndcg_lift": 0.588
+}

@@ -1,0 +1,26 @@
+[importlinter]
+root_packages =
+    apps
+    config
+include_external_packages = False
+exclude_type_checking_imports = True
+
+[importlinter:contract:core-is-foundational]
+name = apps.core depends on no other app
+type = forbidden
+source_modules =
+    apps.core
+forbidden_modules =
+    apps.accounts
+    apps.compliance
+    apps.web
+
+[importlinter:contract:web-is-top-layer]
+name = Domain apps never import the web (HTMX) layer
+type = forbidden
+source_modules =
+    apps.core
+    apps.accounts
+    apps.compliance
+forbidden_modules =
+    apps.web

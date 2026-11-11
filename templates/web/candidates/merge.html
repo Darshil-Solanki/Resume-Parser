@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load web_tags %}
+{% block title %}Merge profiles · Resume Intelligence{% endblock %}
+{% block main %}
+<p class="text-sm"><a class="text-brand-600 hover:underline" href="{% url 'web:candidate_detail' c.pk %}">← Back to {{ c }}</a></p>
+<h1 class="mt-2 text-2xl font-semibold">Merge profiles</h1>
+<p class="mt-1 text-sm text-slate-600">Use this when two profiles are the same person. Documents, contact details, experience, ranking results and job pipeline entries move to the profile you keep; the other profile is deleted. This cannot be undone.</p>
+
+{% if not other %}
+<form method="get" class="card mt-6 flex flex-col gap-2 sm:flex-row">
+  <input class="input" type="search" name="q" value="{{ q }}" placeholder="Name or exact email address of the other profile" aria-label="Find the other profile" autofocus>
+  <button class="btn-primary justify-center" type="submit">Find</button>
+</form>
+{% if q %}<ul class="card mt-4 divide-y divide-slate-100 text-sm">{% for m in matches %}
+  <li class="flex flex-wrap items-center justify-between gap-2 py-2"><span><span class="font-medium">{{ m }}</span> <span class="text-slate-500">· {{ m.current_title|default:"—" }}{% if m.location_city %} · {{ m.location_city }}{% endif %}</span></span>
+    <a class="btn-secondary" href="?with={{ m.pk }}">Compare</a></li>
+{% empty %}<li class="py-2 text-slate-500">No other profile matches “{{ q }}”.</li>{% endfor %}</ul>{% endif %}
+{% else %}
+<form method="post" class="mt-6">{% csrf_token %}
+  <input type="hidden" name="other" value="{{ other.pk }}">
+  <div class="grid gap-4 md:grid-cols-2">{% for p in pair %}
+    <label class="card block cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:ring-2 has-[:checked]:ring-brand-500">
+      <span class="flex items-center gap-2"><input type="radio" name="keep" value="{{ p.pk }}" {% if forloop.first %}checked{% endif %} required> <span class="font-semibold">Keep {{ p.full_name|default:"Unnamed candidate" }}</span></span>
+      <dl class="mt-3 grid grid-cols-3 gap-1 text-sm [&_dd]:min-w-0 [&_dd]:break-words">
+        <dt class="text-slate-500">Email</dt><dd class="col-span-2">{{ p.emails|join:", "|default:"—" }}</dd>
+        <dt class="text-slate-500">Phone</dt><dd class="col-span-2">{{ p.phones|join:", "|default:"—" }}</dd>
+        <dt class="text-slate-500">Title</dt><dd class="col-span-2">{{ p.current_title|default:"—" }}</dd>
+        <dt class="text-slate-500">Location</dt><dd class="col-span-2">{{ p.location_city|default:"—" }}{% if p.location_country %}, {{ p.location_country }}{% endif %}</dd>
+        <dt class="text-slate-500">Experience</dt><dd class="col-span-2">{% for e in p.experiences.all %}{{ e.title }}{% if e.company %} · {{ e.company }}{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</dd>
+        <dt class="text-slate-500">Skills</dt><dd class="col-span-2">{% for s in p.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        <dt class="text-slate-500">Updated</dt><dd class="col-span-2">{{ p.last_activity_at|date:"Y-m-d" }}</dd>
+      </dl>
+    </label>{% endfor %}
+  </div>
+  <div class="mt-4 flex flex-wrap gap-2">
+    <button class="btn-primary" type="submit" data-confirm="Merge these two profiles? This cannot be undone.">Merge into the selected profile</button>
+    <a class="btn-secondary" href="{% url 'web:candidate_merge' c.pk %}">Pick a different profile</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

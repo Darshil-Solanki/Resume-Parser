@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static web_tags %}
+{% block title %}{% if blind %}Candidate{% else %}{{ c }}{% endif %} · Resume Intelligence{% endblock %}
+{% block main %}
+<script src="{% static 'js/evidence.js' %}" defer></script>
+<div class="flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold">{% if blind %}Candidate {{ c.pk|stringformat:"s"|slice:":8" }}{% else %}{{ c.full_name|default:"Unnamed candidate" }}{% endif %}
+      {% if "full_name" in c.edited_fields %}<span class="badge bg-violet-100 text-violet-800 align-middle">human-edited</span>{% endif %}</h1>
+    <p class="mt-1 text-sm text-slate-600">{{ c.current_title|default:"—" }} · {{ c.years_experience }} yrs experience{% if not blind and c.location_city %} · {{ c.location_city }}{% endif %}{% if c.location_country %}, {{ c.location_country }}{% endif %}</p>
+    <p class="mt-1 text-xs text-slate-500">Parser: {{ c.parser|default:"—" }} · confidence {{ c.parse_confidence|pct }}% · profile v{{ c.profile_version }} · lawful basis: {{ c.legal_basis }} · retained until {{ c.retention_until|date:"Y-m-d" }}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% include "partials/blind_toggle.html" %}
+    {% if "candidate.edit" in allowed_actions %}<a class="btn-secondary" href="{% url 'web:candidate_merge' c.pk %}">Merge with…</a>{% endif %}
+    {% if c.needs_review and "candidate.edit" in allowed_actions %}
+    <form method="post" action="{% url 'web:candidate_mark_reviewed' c.pk %}">{% csrf_token %}<input type="hidden" name="next" value="queue"><button class="btn-primary" type="submit" title="Clear the review flag and open the next profile in the review queue">Mark reviewed → next</button></form>{% endif %}
+  </div>
+</div>
+{% if queue_left is not None %}<div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900"><span>Working through the review queue · {{ queue_left }} profile{{ queue_left|pluralize }} left (including this one).</span><a class="font-medium underline" href="{% url 'web:review_queue' %}">Back to the queue</a></div>{% endif %}
+{% if c.needs_review %}<div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+  <p class="font-medium">This profile needs a human check because:</p>
+  <ul class="mt-1 list-disc pl-5">{% for r in c.review_reasons %}<li>{{ r|review_reason }}</li>{% endfor %}</ul>
+  {% if "candidate.edit" in allowed_actions %}<p class="mt-2 text-xs">Fix anything wrong below (or resolve the duplicate pair), then press <strong>Mark reviewed → next</strong>.</p>{% endif %}
+</div>{% endif %}
+{% if "prompt_injection_suspected" in c.flags or "hidden_text" in c.flags %}<div class="mt-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">⚠ This resume contains hidden text or instruction-like phrases. They are excluded from AI ranking inputs{% if not c.needs_review %} (already reviewed){% endif %}.</div>{% endif %}
+{% if merges and "candidate.edit" in allowed_actions %}
+<section class="card mt-4 border-amber-300">
+  <h2 class="font-semibold">Possible duplicate</h2>
+  <ul class="mt-2 space-y-3 text-sm">{% for s in merges %}{% if s.candidate_a_id == c.pk %}{% with other=s.candidate_b %}{% include "web/candidates/partials/merge_pair.html" %}{% endwith %}{% else %}{% with other=s.candidate_a %}{% include "web/candidates/partials/merge_pair.html" %}{% endwith %}{% endif %}{% endfor %}</ul>
+</section>{% endif %}
+{% include "web/candidates/partials/pipeline_card.html" %}
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <div class="space-y-6">
+    <section class="card">
+      <div class="flex items-center justify-between"><h2 class="font-semibold">Profile</h2>
+        {% if "candidate.edit" in allowed_actions %}<button type="button" class="text-sm text-brand-600" data-toggle="#edit-fields">Edit</button>{% endif %}</div>
+      {% if not blind %}<dl class="mt-3 grid grid-cols-3 gap-2 text-sm [&_dd]:min-w-0 [&_dd]:break-words">
+        <dt class="text-slate-500">Email</dt><dd class="col-span-2">{{ c.emails|join:", "|default:"—" }}</dd>
+        <dt class="text-slate-500">Phone</dt><dd class="col-span-2">{{ c.phones|join:", "|default:"—" }}</dd>
+        <dt class="text-slate-500">Links</dt><dd class="col-span-2 break-all">{{ c.links|join:" · "|default:"—" }}</dd>
+      </dl>{% endif %}
+      {% if c.headline %}<p class="mt-3 text-sm">{{ c.headline }}</p>{% endif %}
+      {% if c.summary %}<p class="mt-2 text-sm text-slate-600">{{ c.summary }}</p>{% endif %}
+      {% if not blind and "candidate.edit" in allowed_actions %}<form id="edit-fields" hidden method="post" action="{% url 'web:candidate_edit_fields' c.pk %}" class="mt-4 grid gap-3 sm:grid-cols-2">{% csrf_token %}
+        {% for f in fields_form %}<div class="{% if f.name == 'summary' %}sm:col-span-2{% endif %}"><label class="label">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+        <div><button class="btn-primary" type="submit">Save</button></div>
+      </form>{% endif %}
+    </section>
+
+    <section class="card">
+      <div class="flex items-center justify-between"><h2 class="font-semibold">Experience</h2>
+        {% if "candidate.edit" in allowed_actions %}<button type="button" class="text-sm text-brand-600" data-toggle="#add-experience">Add</button>{% endif %}</div>
+      {% if "candidate.edit" in allowed_actions %}<form id="add-experience" hidden method="post" action="{% url 'web:candidate_child_add' c.pk 'experience' %}" class="mt-3 grid gap-2 sm:grid-cols-2">{% csrf_token %}
+        <input class="input" name="title" placeholder="Title" required><input class="input" name="company" placeholder="Company">
+        <input class="input" name="start_year" type="number" placeholder="Start year"><input class="input" name="end_year" type="number" placeholder="End year">
+        <label class="text-sm"><input type="checkbox" name="is_current"> Current role</label><button class="btn-primary" type="submit">Add</button>
+      </form>{% endif %}
+      <ul class="mt-3 divide-y divide-slate-100">
+        {% for r in c.experiences.all %}
+        <li class="py-3 text-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div><p class="font-medium">{{ r.title }}{% if r.company %} · {{ r.company }}{% endif %}{% include "web/candidates/partials/evidence.html" %}</p>
+              <p class="text-xs text-slate-500">{{ r.start_month|default:"" }}{% if r.start_month %}/{% endif %}{{ r.start_year|default:"?" }} – {% if r.is_current %}present{% else %}{{ r.end_month|default:"" }}{% if r.end_month %}/{% endif %}{{ r.end_year|default:"?" }}{% endif %}{% if r.months %} · {{ r.months }} mo{% endif %} · {{ r.seniority }}{% if r.flags %} · <span class="text-red-600">{{ r.flags|join:", " }}</span>{% endif %}</p></div>
+            {% if "candidate.edit" in allowed_actions %}<div class="flex shrink-0 gap-2"><button type="button" class="text-xs text-brand-600" data-toggle="#exp-{{ r.pk }}">Edit</button>
+              <form method="post" action="{% url 'web:candidate_child_delete' c.pk 'experience' r.pk %}">{% csrf_token %}<button class="text-xs text-red-600" type="submit" data-confirm="Delete this experience? It will not come back on re-parse.">Delete</button></form></div>{% endif %}
+          </div>
+          {% if r.description %}<p class="mt-1 whitespace-pre-line text-slate-600">{{ r.description|truncatechars:600 }}</p>{% endif %}
+          {% if "candidate.edit" in allowed_actions %}<form id="exp-{{ r.pk }}" hidden method="post" action="{% url 'web:candidate_child_edit' c.pk 'experience' r.pk %}" class="mt-2 grid gap-2 sm:grid-cols-2">{% csrf_token %}
+            <input class="input" name="title" value="{{ r.title }}" required><input class="input" name="company" value="{{ r.company }}">
+            <input class="input" name="start_year" type="number" value="{{ r.start_year|default:'' }}" placeholder="Start year"><input class="input" name="start_month" type="number" value="{{ r.start_month|default:'' }}" placeholder="Start month">
+            <input class="input" name="end_year" type="number" value="{{ r.end_year|default:'' }}" placeholder="End year"><input class="input" name="end_month" type="number" value="{{ r.end_month|default:'' }}" placeholder="End month">
+            <label class="text-sm"><input type="checkbox" name="is_current" {% if r.is_current %}checked{% endif %}> Current role</label>
+            <textarea class="input sm:col-span-2" name="description" rows="3">{{ r.description }}</textarea>
+            <button class="btn-primary" type="submit">Save</button>
+          </form>{% endif %}
+        </li>
+        {% empty %}<li class="py-3 text-sm text-slate-500">No experience extracted.</li>{% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="flex items-center justify-between"><h2 class="font-semibold">Education</h2>
+        {% if "candidate.edit" in allowed_actions %}<button type="button" class="text-sm text-brand-600" data-toggle="#add-education">Add</button>{% endif %}</div>
+      {% if "candidate.edit" in allowed_actions %}<form id="add-education" hidden method="post" action="{% url 'web:candidate_child_add' c.pk 'education' %}" class="mt-3 grid gap-2 sm:grid-cols-2">{% csrf_token %}
+        <input class="input" name="degree" placeholder="Degree (e.g. BSc, MBA)" aria-label="Degree"><input class="input" name="field" placeholder="Field of study" aria-label="Field of study">
+        <input class="input sm:col-span-2" name="institution" placeholder="Institution" aria-label="Institution">
+        <input class="input" name="start_year" type="number" min="1950" max="2100" placeholder="Start year" aria-label="Start year"><input class="input" name="end_year" type="number" min="1950" max="2100" placeholder="End year" aria-label="End year">
+        <div><button class="btn-primary" type="submit">Add</button></div>
+      </form>{% endif %}
+      <ul class="mt-3 divide-y divide-slate-100 text-sm">
+        {% for r in c.education.all %}
+        <li class="py-2">
+          <div class="flex items-start justify-between gap-2"><div class="min-w-0">{{ r.degree|default:"Degree" }}{% if r.field %} in {{ r.field }}{% endif %}{% if not blind %}{% if r.institution %} · {{ r.institution }}{% endif %}{% if r.end_year %} · {{ r.end_year }}{% endif %}{% endif %} <span class="text-xs text-slate-500">({{ r.degree_level|default:"?" }})</span>{% include "web/candidates/partials/evidence.html" %}</div>
+            {% if "candidate.edit" in allowed_actions %}<div class="flex shrink-0 gap-2"><button type="button" class="text-xs text-brand-600" data-toggle="#edu-{{ r.pk }}">Edit</button>
+              <form method="post" action="{% url 'web:candidate_child_delete' c.pk 'education' r.pk %}">{% csrf_token %}<button class="text-xs text-red-600" type="submit" data-confirm="Delete this education entry? It will not come back on re-parse.">Delete</button></form></div>{% endif %}</div>
+          {% if "candidate.edit" in allowed_actions and not blind %}<form id="edu-{{ r.pk }}" hidden method="post" action="{% url 'web:candidate_child_edit' c.pk 'education' r.pk %}" class="mt-2 grid gap-2 sm:grid-cols-2">{% csrf_token %}
+            <input class="input" name="degree" value="{{ r.degree }}" placeholder="Degree" aria-label="Degree"><input class="input" name="field" value="{{ r.field }}" placeholder="Field of study" aria-label="Field of study">
+            <input class="input sm:col-span-2" name="institution" value="{{ r.institution }}" placeholder="Institution" aria-label="Institution">
+            <input class="input" name="start_year" type="number" min="1950" max="2100" value="{{ r.start_year|default:'' }}" placeholder="Start year" aria-label="Start year"><input class="input" name="end_year" type="number" min="1950" max="2100" value="{{ r.end_year|default:'' }}" placeholder="End year" aria-label="End year">
+            <div><button class="btn-primary" type="submit">Save</button></div>
+          </form>{% endif %}
+        </li>
+        {% empty %}<li class="py-2 text-slate-500">No education extracted.</li>{% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2 class="font-semibold">Skills</h2>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {% for r in c.skills.all %}
+        <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2 py-1 text-xs {% if not r.skill_id %}border-dashed text-slate-500{% endif %}" title="{% if not r.skill_id %}Not in taxonomy{% endif %}">{{ r.name }}{% if r.months %} · {{ r.months|years }}y{% endif %}{% if r.last_used_year %} · {{ r.last_used_year }}{% endif %}{% include "web/candidates/partials/evidence.html" %}
+          {% if "candidate.edit" in allowed_actions %}<button type="button" class="text-brand-600" data-toggle="#skill-{{ r.pk }}" aria-label="Edit {{ r.name }}">✎</button><form method="post" action="{% url 'web:candidate_child_delete' c.pk 'skill' r.pk %}" class="inline">{% csrf_token %}<button class="text-red-500" type="submit" aria-label="Remove {{ r.name }}" data-confirm="Remove {{ r.name }}?">×</button></form>{% endif %}</span>
+        {% empty %}<span class="text-sm text-slate-500">No skills extracted.</span>{% endfor %}
+      </div>
+      {% if "candidate.edit" in allowed_actions %}
+      {% for r in c.skills.all %}<form id="skill-{{ r.pk }}" hidden method="post" action="{% url 'web:candidate_child_edit' c.pk 'skill' r.pk %}" class="mt-3 grid gap-2 sm:grid-cols-4">{% csrf_token %}
+        <input class="input" name="name" value="{{ r.name }}" aria-label="Skill name" required>
+        <input class="input" name="years" type="number" step="0.5" min="0" max="60" value="{% if r.months %}{{ r.months|years }}{% endif %}" placeholder="Years" aria-label="Years of experience">
+        <input class="input" name="last_used_year" type="number" min="1950" max="2100" value="{{ r.last_used_year|default:'' }}" placeholder="Last used (year)" aria-label="Last used year">
+        <div><button class="btn-primary" type="submit">Save {{ r.name }}</button></div>
+      </form>{% endfor %}
+      <form method="post" action="{% url 'web:candidate_child_add' c.pk 'skill' %}" class="mt-3 grid gap-2 sm:grid-cols-4">{% csrf_token %}<input class="input sm:col-span-2" name="name" placeholder="Add a skill" aria-label="Skill name" required><input class="input" name="years" type="number" step="0.5" min="0" max="60" placeholder="Years (optional)" aria-label="Years of experience"><button class="btn-secondary" type="submit">Add</button></form>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="font-semibold">Certifications</h2>
+      <ul class="mt-2 divide-y divide-slate-100 text-sm">
+        {% for r in c.certifications.all %}
+        <li class="py-2">
+          <div class="flex items-start justify-between gap-2"><span class="min-w-0 break-words">{{ r.name }}{% if r.source == "edited" %} <span class="badge bg-violet-100 text-violet-800">edited</span>{% endif %}</span>
+            {% if "candidate.edit" in allowed_actions %}<div class="flex shrink-0 gap-2"><button type="button" class="text-xs text-brand-600" data-toggle="#cert-{{ r.pk }}">Edit</button>
+              <form method="post" action="{% url 'web:candidate_child_delete' c.pk 'certification' r.pk %}">{% csrf_token %}<button class="text-xs text-red-600" type="submit" data-confirm="Delete this certification?">Delete</button></form></div>{% endif %}</div>
+          {% if "candidate.edit" in allowed_actions %}<form id="cert-{{ r.pk }}" hidden method="post" action="{% url 'web:candidate_child_edit' c.pk 'certification' r.pk %}" class="mt-2 flex gap-2">{% csrf_token %}<input class="input" name="name" value="{{ r.name }}" aria-label="Certification" required><button class="btn-primary" type="submit">Save</button></form>{% endif %}
+        </li>
+        {% empty %}<li class="py-2 text-slate-500">No certifications.</li>{% endfor %}
+      </ul>
+      {% if "candidate.edit" in allowed_actions %}<form method="post" action="{% url 'web:candidate_child_add' c.pk 'certification' %}" class="mt-3 flex gap-2">{% csrf_token %}<input class="input" name="name" placeholder="Add a certification" aria-label="Certification name" required><button class="btn-secondary" type="submit">Add</button></form>{% endif %}
+    </section>
+
+    {% if "candidate.view" in allowed_actions %}<section class="card">
+      <h2 class="font-semibold">Correction history</h2>
+      <ul class="mt-2 space-y-1 text-xs text-slate-600">{% for h in history %}<li>{{ h.created_at|date:"Y-m-d H:i" }} · {{ h.edited_by.email|default:"system" }} · <code>{{ h.field_path }}</code>{% if h.reason %} · {{ h.reason }}{% endif %}</li>{% empty %}<li>No edits yet.</li>{% endfor %}</ul>
+    </section>{% endif %}
+  </div>
+
+  {% if not blind %}
+  <div class="lg:sticky lg:top-4 lg:self-start">
+    <section class="card">
+      <div class="flex flex-wrap items-center gap-2"><h2 class="mr-2 font-semibold">Source</h2>
+        {% for d, t in sources %}<button type="button" class="{% if forloop.first %}nav-link-active{% else %}nav-link{% endif %}" data-source-tab="{{ d.pk }}">{{ d.original_filename|truncatechars:28 }}</button>{% endfor %}</div>
+      {% for d, t in sources %}
+      <div data-source-doc="{{ d.pk }}" {% if not forloop.first %}hidden{% endif %}>
+        {% if "document.download" in allowed_actions %}<p class="mt-2 text-xs text-slate-500"><a class="text-brand-600 hover:underline" href="{% url 'web:document_detail' d.pk %}">Document details & original</a></p>{% endif %}
+        <pre class="mt-2 max-h-[75vh] overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-3 text-xs leading-5 text-slate-800">{{ t.text }}</pre>
+      </div>
+      {% empty %}<p class="mt-2 text-sm text-slate-500">No source documents.</p>{% endfor %}
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

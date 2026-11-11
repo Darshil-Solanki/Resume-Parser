@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% if allowed %}Create organization{% else %}No organization{% endif %} · Resume Intelligence{% endblock %}
+{% block main %}
+<div class="mx-auto max-w-md card">
+  {% if allowed %}
+  <h1 class="text-xl font-semibold">Create an organization</h1>
+  <p class="mt-1 text-sm text-slate-600">Server administrators only. Each organization has exactly one owner, who then adds the team under Members. The owner's email must not already belong to a member of any organization; a new address gets an account with a one-time temporary password.</p>
+  <form method="post" class="mt-4 space-y-3">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <div><label class="label" for="id_name">Organization name</label>{{ form.name }}{{ form.name.errors }}</div>
+    <div><label class="label" for="id_owner_email">Owner's email</label>{{ form.owner_email }}{{ form.owner_email.errors }}</div>
+    <button class="btn-primary" type="submit">Create</button>
+  </form>
+  {% else %}
+  {% if memberships %}<h1 class="text-xl font-semibold">New organizations</h1>
+  <p class="mt-1 text-sm text-slate-600">Organizations are created by the server administrator. Each person belongs to one organization.</p>
+  {% else %}<h1 class="text-xl font-semibold">You are not in an organization yet</h1>
+  <p class="mt-1 text-sm text-slate-600">Ask the owner or an admin of your organization to add you under Members. New organizations are created by the server administrator.</p>{% endif %}
+  {% endif %}
+  {% if memberships %}<p class="mt-4 text-sm"><a class="text-brand-600 hover:underline" href="{% url 'web:dashboard' %}">Back to dashboard</a></p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+<nav class="mb-4 flex flex-wrap gap-1 text-sm" aria-label="Settings">
+  {% if "org.settings_manage" in allowed_actions %}<a class="{% if request.path == '/settings/' %}nav-link-active{% else %}nav-link{% endif %}" href="{% url 'web:org_settings' %}">Organization</a>{% endif %}
+  {% if "org.settings_manage" in allowed_actions %}<a class="{% if '/settings/usage/' in request.path %}nav-link-active{% else %}nav-link{% endif %}" href="{% url 'web:usage' %}">Usage</a>{% endif %}
+  {% if "integrations.manage" in allowed_actions %}<a class="{% if '/settings/mailboxes/' in request.path %}nav-link-active{% else %}nav-link{% endif %}" href="{% url 'web:mailboxes' %}">Email forwarding</a>{% endif %}
+  {% if "audit.view" in allowed_actions %}<a class="{% if '/settings/inbound/' in request.path %}nav-link-active{% else %}nav-link{% endif %}" href="{% url 'web:quarantine' %}">Inbound email</a>{% endif %}
+  {% if "document.upload" in allowed_actions %}<a class="{% if '/integrations/gmail/' in request.path %}nav-link-active{% else %}nav-link{% endif %}" href="{% url 'web:gmail' %}">Gmail</a>{% endif %}
+</nav>

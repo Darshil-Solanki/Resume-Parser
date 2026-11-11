@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Organization settings · Resume Intelligence{% endblock %}
+{% block main %}
+{% include "web/settings/_tabs.html" %}
+<div class="mx-auto max-w-2xl card">
+  <h1 class="text-xl font-semibold">Organization settings</h1>
+  <form method="post" class="mt-4 space-y-4">{% csrf_token %}
+    {% for f in form %}<div>{% if f.field.widget.input_type == "checkbox" %}<label class="flex items-center gap-2 text-sm">{{ f }} {{ f.label }}</label>{% else %}<label class="label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}{% if f.help_text %}<p class="mt-1 text-xs text-slate-500">{{ f.help_text }}</p>{% endif %}{{ f.errors }}</div>{% endfor %}
+    <p class="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">The Gemini free tier may use submitted content to improve Google's products. Use it with synthetic or consented data only, or turn the LLM off for a fully local mode.</p>
+    <button class="btn-primary" type="submit">Save</button>
+  </form>
+</div>
+{% endblock %}

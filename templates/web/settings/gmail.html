@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Gmail · Resume Intelligence{% endblock %}
+{% block main %}
+{% include "web/settings/_tabs.html" %}
+<h1 class="text-2xl font-semibold">Gmail</h1>
+<p class="mt-1 text-sm text-slate-600">Connect your own Gmail with <strong>read-only</strong> access, then choose one label (for example “Resumes”). Only messages under that label are read, and only their attachments are imported. Disconnecting revokes access at Google and deletes the stored token.</p>
+{% if not allowed %}<p class="mt-3 rounded border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">An admin must enable the Gmail integration in organization settings (and configure Google OAuth credentials).</p>{% endif %}
+<div class="mt-4 space-y-3">{% for c in connections %}
+  <div class="card flex flex-wrap items-center justify-between gap-2 text-sm">
+    <div><p class="font-medium">{{ c.account_email }}</p><p class="text-slate-600">{{ c.get_status_display }}{% if c.label_name %} · label “{{ c.label_name }}”{% endif %}{% if c.last_synced_at %} · synced {{ c.last_synced_at|date:"Y-m-d H:i" }}{% endif %}{% if c.last_error %} · <span class="text-red-600">{{ c.last_error }}</span>{% endif %}</p></div>
+    <div class="flex gap-2">{% if c.status != "revoked" %}<a class="btn-secondary" href="{% url 'web:gmail_label' c.pk %}">Change label</a>
+      <form method="post" action="{% url 'web:gmail_disconnect' c.pk %}">{% csrf_token %}<button class="btn-danger" type="submit" data-confirm="Disconnect this Gmail account? Google access is revoked.">Disconnect</button></form>{% endif %}</div>
+  </div>{% endfor %}</div>
+{% if allowed %}<form method="post" action="{% url 'web:gmail_connect' %}" class="mt-4">{% csrf_token %}<button class="btn-primary" type="submit">Connect Gmail</button></form>{% endif %}
+{% endblock %}

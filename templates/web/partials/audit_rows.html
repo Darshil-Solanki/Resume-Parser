@@ -1,0 +1,16 @@
+{% for row in rows %}
+<tr>
+  <td class="whitespace-nowrap">{{ row.event.created_at|date:"Y-m-d H:i:s" }}</td>
+  <td class="max-w-[16rem] break-words">{{ row.who }}</td>
+  <td>{{ row.text }}</td>
+  <td>{{ row.event.ip|default:"—" }}</td>
+  <td class="text-slate-400">{{ row.event.seq }}</td>
+</tr>
+{% empty %}
+<tr><td colspan="5" class="text-slate-500">No events.</td></tr>
+{% endfor %}
+{% if page.has_next %}
+<tr id="audit-more"><td colspan="5">
+  <button class="btn-secondary" hx-get="?{% if request.GET.category %}category={{ request.GET.category|urlencode }}&{% endif %}{% if request.GET.since %}since={{ request.GET.since|urlencode }}&{% endif %}{% if request.GET.until %}until={{ request.GET.until|urlencode }}&{% endif %}page={{ page.next_page_number }}" hx-target="#audit-more" hx-swap="outerHTML">Load more</button>
+</td></tr>
+{% endif %}

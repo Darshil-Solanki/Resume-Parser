@@ -1,0 +1,10 @@
+<li class="rounded-md border border-slate-200 p-3">
+  <p>May be the same person as <a class="font-medium text-brand-600 hover:underline" href="{% url 'web:candidate_detail' other.pk %}">{{ other }}</a> <span class="text-xs text-slate-500">({{ s.reason }})</span>
+    · <a class="text-xs text-brand-600 hover:underline" href="{% url 'web:candidate_merge' c.pk %}?with={{ other.pk }}">compare side by side</a></p>
+  <form method="post" action="{% url 'web:merge_resolve' s.pk %}" class="mt-2 flex flex-wrap items-center gap-2">{% csrf_token %}
+    <input type="hidden" name="back" value="{{ c.pk }}">
+    <button class="btn-secondary" name="action" value="merge" type="submit" data-confirm="Merge {{ other }} into this profile? This cannot be undone.">Same person: keep this profile</button>
+    <button class="btn-secondary" name="action" value="dismiss" type="submit">Not the same person</button>
+    <input type="hidden" name="keep" value="{{ c.pk }}">
+  </form>
+</li>

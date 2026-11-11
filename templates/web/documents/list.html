@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Documents · Resume Intelligence{% endblock %}
+{% block main %}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">Documents</h1>
+  {% if "document.upload" in allowed_actions %}<a class="btn-primary" href="{% url 'web:upload' %}">Upload</a>{% endif %}
+</div>
+<div class="mt-4 flex flex-wrap gap-1 text-sm">
+  <a class="{% if not tab %}nav-link-active{% else %}nav-link{% endif %}" href="?">All ({{ counts.total }})</a>
+  <a class="{% if tab == 'processing' %}nav-link-active{% else %}nav-link{% endif %}" href="?tab=processing">Processing ({{ counts.processing }})</a>
+  <a class="{% if tab == 'failed' %}nav-link-active{% else %}nav-link{% endif %}" href="?tab=failed">Failed / rejected ({{ counts.failed }})</a>
+</div>
+<div class="card mt-4 overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>File</th><th>Source</th><th>Size</th><th>State</th><th>Uploaded</th></tr></thead>
+    <tbody id="document-rows">{% include "web/documents/partials/document_rows.html" %}</tbody>
+  </table>
+</div>
+{% endblock %}

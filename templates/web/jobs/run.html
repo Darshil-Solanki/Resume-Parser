@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Ranking · {{ run.job.title }}{% endblock %}
+{% block main %}
+<div class="flex flex-wrap items-start justify-between gap-3">
+  <div><h1 class="text-2xl font-semibold">Ranking: <a class="text-brand-700 hover:underline" href="{% url 'web:job_detail' run.job_id %}">{{ run.job.title }}</a></h1>
+    <p class="mt-1 text-xs text-slate-500">{{ run.created_at|date:"Y-m-d H:i" }} · {{ run.ranking_version }} · prompt {{ run.rank_prompt_version }} · {{ run.llm_model|default:"no LLM" }} · embeddings {{ run.embed_model }} · taxonomy {{ run.taxonomy_version }} · must-haves: {{ run.params.must_have_mode }}</p></div>
+  {% if not forced_blind %}{% include "partials/blind_toggle.html" %}{% endif %}
+</div>
+<div class="mt-4 rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+  <strong>AI match score (assistive).</strong> Scores reflect how well each anonymized profile matches the confirmed requirements in an AI's judgement. The AI can be wrong or biased. Open each candidate to review the verified evidence. No one is rejected automatically.
+</div>
+<div id="run-results" class="mt-4">{% include "web/jobs/partials/run_results.html" %}</div>
+{% endblock %}

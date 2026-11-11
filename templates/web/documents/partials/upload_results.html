@@ -1,0 +1,17 @@
+{% if form.errors and not results %}<div class="card text-sm text-red-700">{{ form.non_field_errors }}{{ form.files.errors }}{{ form.legal_basis.errors }}{{ form.attest.errors }}</div>{% endif %}
+{% if results %}
+<div class="card">
+  <h2 class="font-semibold">Upload results</h2>
+  <ul class="mt-3 divide-y divide-slate-100 text-sm">
+    {% for r in results %}
+    <li class="flex items-center justify-between gap-2 py-2">
+      <span class="min-w-0 truncate">{{ r.filename }}</span>
+      {% if r.ok %}<a class="badge bg-blue-100 text-blue-800" href="{% url 'web:document_detail' r.document.pk %}">Queued</a>
+      {% elif r.duplicate_of %}<a class="badge bg-amber-100 text-amber-800" href="{% url 'web:document_detail' r.duplicate_of.pk %}">Duplicate</a>
+      {% else %}<span class="badge bg-red-100 text-red-800" title="{{ r.error }}">{{ r.error }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <a class="mt-4 inline-block text-sm text-brand-600 hover:underline" href="{% url 'web:documents' %}?tab=processing">Track processing →</a>
+</div>
+{% endif %}

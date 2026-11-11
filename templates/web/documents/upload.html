@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Upload · Resume Intelligence{% endblock %}
+{% block main %}
+<h1 class="text-2xl font-semibold">Upload resumes</h1>
+<p class="mt-1 text-sm text-slate-600">PDF, DOCX, DOC, RTF, ODT or TXT · up to {{ max_files }} files · {{ max_mb }} MB each. Files are encrypted at rest. You can also <a class="text-brand-600 hover:underline" href="{% url 'web:gmail' %}">import from a Gmail label</a>{% if forward_addresses %} or forward resumes as attachments to {% for a in forward_addresses %}<code class="break-all rounded bg-slate-100 px-1">{{ a }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <form class="card space-y-4" method="post" enctype="multipart/form-data"
+        hx-post="{% url 'web:upload' %}" hx-encoding="multipart/form-data" hx-target="#upload-results" hx-indicator="#upload-spinner">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="rounded-md border-2 border-dashed border-slate-300 p-6 text-center">
+      {{ form.files }}{{ form.files.errors }}
+    </div>
+    <div><label class="label" for="id_legal_basis">Lawful basis</label>{{ form.legal_basis }}{{ form.legal_basis.errors }}
+      <p class="mt-1 text-xs text-slate-500">{{ form.legal_basis.help_text }}</p></div>
+    <label class="flex items-start gap-2 text-sm">{{ form.attest }} <span>{{ form.attest.label }}</span></label>{{ form.attest.errors }}
+    <button class="btn-primary" type="submit">Upload</button>
+    <span id="upload-spinner" class="htmx-indicator text-sm text-slate-500">Uploading…</span>
+  </form>
+  <div id="upload-results">{% include "web/documents/partials/upload_results.html" %}</div>
+</div>
+{% endblock %}

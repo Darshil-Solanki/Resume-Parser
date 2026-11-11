@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load web_tags %}
+{% block title %}Review queue · Resume Intelligence{% endblock %}
+{% block main %}
+<h1 class="text-2xl font-semibold">Review queue</h1>
+<p class="mt-1 text-sm text-slate-600">Profiles that were parsed by the rules only, have low confidence, contain suspicious text, or may be duplicates. Lowest confidence first.</p>
+{% if "candidate.edit" in allowed_actions and page.object_list %}<p class="mt-2 text-sm text-slate-600">How it works: open a profile, fix anything wrong, then press <strong>Mark reviewed → next</strong> to go straight to the next one. Possible duplicates are listed first: compare them and merge, or mark them as different people.</p>{% endif %}
+{% if merges %}
+<div class="card mt-6">
+  <h2 class="font-semibold">Possible duplicates</h2>
+  <ul class="mt-2 divide-y divide-slate-100 text-sm">{% for s in merges %}
+    <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+      <span><a class="text-brand-600 hover:underline" href="{% url 'web:candidate_detail' s.candidate_a.pk %}">{{ s.candidate_a|who:blind }}</a> ↔ <a class="text-brand-600 hover:underline" href="{% url 'web:candidate_detail' s.candidate_b.pk %}">{{ s.candidate_b|who:blind }}</a> <span class="text-xs text-slate-500">{{ s.reason }} ({{ s.score|floatformat:0 }})</span></span>
+      {% if "candidate.edit" in allowed_actions %}<span class="flex flex-wrap gap-2"><a class="btn-secondary" href="{% url 'web:candidate_merge' s.candidate_a.pk %}?with={{ s.candidate_b.pk }}">Compare &amp; merge</a><form method="post" action="{% url 'web:merge_resolve' s.pk %}">{% csrf_token %}<button class="btn-secondary" name="action" value="dismiss" type="submit">Not the same person</button></form></span>{% endif %}
+    </li>{% endfor %}</ul>
+</div>{% endif %}
+<div class="card mt-6 overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Candidate</th><th>Title</th><th>Confidence</th><th>Reasons</th></tr></thead>
+    <tbody>{% for c in page %}<tr>
+      <td><a class="text-brand-600 hover:underline" href="{% url 'web:candidate_detail' c.pk %}?queue=1">{{ c|who:blind }}</a></td>
+      <td>{{ c.current_title|default:"—" }}</td><td>{{ c.parse_confidence|pct }}%</td>
+      <td class="text-xs">{% for r in c.review_reasons %}<span class="block">{{ r|review_reason }}</span>{% endfor %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-slate-500">Nothing to review. 🎉</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Audit log · Resume Intelligence{% endblock %}
+{% block main %}
+<div class="flex flex-wrap items-center justify-between gap-3"><h1 class="text-2xl font-semibold">Audit log</h1>
+<form method="post" action="{% url 'web:audit_verify' %}">{% csrf_token %}<button class="btn-secondary" type="submit">Verify integrity</button></form></div>
+<form class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" hx-get="{% url 'web:audit_log' %}" hx-target="#audit-rows" hx-trigger="change, submit" hx-push-url="true">
+  <div><label class="label" for="id_category">What</label>{{ form.category }}</div>
+  <div><label class="label" for="id_since">From</label>{{ form.since }}</div>
+  <div><label class="label" for="id_until">To</label>{{ form.until }}</div>
+  <div class="flex items-end"><button class="btn-secondary" type="submit">Filter</button></div>
+</form>
+<div class="card mt-6 overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Time (UTC)</th><th>Who</th><th>What happened</th><th>IP address</th><th title="Position in the tamper-evident chain">Entry</th></tr></thead>
+    <tbody id="audit-rows">{% include "web/partials/audit_rows.html" %}</tbody>
+  </table>
+</div>
+{% endblock %}
